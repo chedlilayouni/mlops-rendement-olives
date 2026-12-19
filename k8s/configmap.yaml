@@ -1,0 +1,10 @@
+# TP7 (bonus) - Configuration de l'API
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: olives-api-config
+  labels:
+    app: olives-api
+data:
+  MODEL_DIR: /app/api/model
+  LOG_LEVEL: info
