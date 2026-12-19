@@ -1,0 +1,15 @@
+# TP7 (bonus) - Adresse stable vers les pods de l'API
+apiVersion: v1
+kind: Service
+metadata:
+  name: olives-api
+  labels:
+    app: olives-api
+spec:
+  type: NodePort
+  selector:
+    app: olives-api
+  ports:
+    - port: 80
+      targetPort: 8000
+      nodePort: 30080

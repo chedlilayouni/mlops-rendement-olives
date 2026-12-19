@@ -1,0 +1,52 @@
+# TP7 (bonus) - Déploiement : 3 réplicas, mise à jour sans coupure, sondes, ressources
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: olives-api
+  labels:
+    app: olives-api
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: olives-api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0     # jamais moins de 3 pods prêts : pas de coupure
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: olives-api
+    spec:
+      containers:
+        - name: api
+          # À adapter : ghcr.io/<compte-github>/rendement-olives-api:<tag>
+          image: ghcr.io/votre-compte-github/rendement-olives-api:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: olives-api-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
