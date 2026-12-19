@@ -1,0 +1,25 @@
+# Environnements
+venv/
+.venv/
+.env
+*.env
+
+# MLflow (jamais dans Git)
+mlruns/
+mlartifacts/
+mlflow.db
+
+# Modèle exporté (produit par le registry ou la CI)
+api/model/*
+!api/model/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Divers
+.idea/
+.vscode/
+*.log
