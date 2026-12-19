@@ -1,0 +1,102 @@
+# TP6 - Intégration continue : installation, entraînement, tests, image Docker,
+# publication sur GHCR depuis develop.
+name: CI rendement-olives
+
+on:
+  push:
+    branches: [develop, main, "projet-*"]
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+env:
+  IMAGE_NAME: rendement-olives-api
+
+jobs:
+  test:
+    name: Installation, entraînement et tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Installer les dépendances
+        run: pip install -r requirements-dev.txt
+
+      - name: Entraîner le modèle (seuil de qualité R2 >= 0.80)
+        run: python ci/entrainer_ci.py --seuil-r2 0.80
+
+      - name: Tests pytest
+        run: pytest -v --junitxml=rapport-tests.xml
+
+      - name: Publier le rapport de tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-tests
+          path: rapport-tests.xml
+
+      - name: Conserver le modèle entraîné
+        uses: actions/upload-artifact@v4
+        with:
+          name: modele
+          path: api/model/
+
+  image:
+    name: Construction et publication de l'image
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Récupérer le modèle entraîné
+        uses: actions/download-artifact@v4
+        with:
+          name: modele
+          path: api/model/
+
+      - name: Métadonnées de l'image (tags)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/develop' }}
+            type=ref,event=branch
+            type=sha,prefix=sha-
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Connexion à GHCR
+        if: github.ref == 'refs/heads/develop' && github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construire (et publier depuis develop)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          push: ${{ github.ref == 'refs/heads/develop' && github.event_name == 'push' }}
+          load: ${{ !(github.ref == 'refs/heads/develop' && github.event_name == 'push') }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Test de fumée du conteneur
+        run: |
+          IMAGE=$(echo "${{ steps.meta.outputs.tags }}" | grep sha- | head -1)
+          docker run -d --name api -p 8000:8000 "$IMAGE"
+          for i in $(seq 1 20); do curl -sf localhost:8000/health && break; sleep 2; done
+          curl -sf -X POST localhost:8000/predict -H "Content-Type: application/json" \
+            -d '{"region":"Sousse","variete":"Chemlali","type_sol":"limoneux","age_arbres":40,"densite_arbres_ha":100,"pluie_mm":320,"temperature_moy_c":19.5,"engrais_kg_ha":120,"irrigation":1,"taille_annuelle":1,"annee_charge":"forte"}'
