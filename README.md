@@ -109,9 +109,20 @@ Pour suivre les entraînements dans le MLflow du conteneur :
    `ghcr.io/chedlilayouni/rendement-olives-api:latest` et `:sha-<commit>` avec le `GITHUB_TOKEN`.
    Aucun secret n'est écrit dans le dépôt.
 
-**Jenkins** (`Jenkinsfile`) suit les mêmes étapes et se déclenche par webhook GitHub
-(`http://<jenkins>/github-webhook/`, événement *push*). Le jeton GHCR est stocké dans
-Jenkins sous l'identifiant `ghcr-credentials` et n'apparaît jamais dans les fichiers.
+**Jenkins** (`Jenkinsfile`) suit les mêmes étapes (Python dans un conteneur `python:3.11-slim`,
+plus un test du conteneur) et se déclenche par webhook GitHub (événement *push*). Le jeton GHCR
+est stocké dans Jenkins sous l'identifiant `ghcr-credentials` et n'apparaît jamais dans les fichiers.
+
+Jenkins tourne en local : un tunnel Cloudflare lui donne une adresse publique pour le webhook.
+
+```bash
+docker run -d --name jenkins-tunnel cloudflare/cloudflared:latest \
+  tunnel --no-autoupdate --url http://host.docker.internal:8080
+docker logs jenkins-tunnel 2>&1 | grep trycloudflare.com   # adresse publique
+```
+
+Webhook GitHub (Settings → Webhooks) : `https://<adresse>.trycloudflare.com/github-webhook/`,
+`application/json`, *Just the push event*. L'adresse change à chaque redémarrage du tunnel.
 
 ## Kubernetes (TP7, bonus)
 
