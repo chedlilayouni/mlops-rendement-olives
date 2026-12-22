@@ -1,6 +1,6 @@
 # MLOps — Prédiction du rendement des oliveraies 🫒
 
-Projet MLOps (École Polytechnique de Sousse, 2026-2027) : du modèle au déploiement.
+Projet MLOps (École Polytechnique de Sousse, 2026-2027), réalisé en individuel : du modèle au déploiement.
 
 **Problème.** Avant la récolte, un exploitant ou une coopérative doit estimer la production
 d'olives pour planifier la main-d'œuvre, réserver les huileries et négocier la vente.
@@ -106,7 +106,7 @@ Pour suivre les entraînements dans le MLflow du conteneur :
 3. tests pytest, avec le rapport JUnit en artefact ;
 4. construction de l'image Docker et test de fumée du conteneur (`/health`, `/predict`) ;
 5. sur **develop** seulement : publication sur
-   `ghcr.io/<compte>/rendement-olives-api:latest` et `:sha-<commit>` avec le `GITHUB_TOKEN`.
+   `ghcr.io/chedlilayouni/rendement-olives-api:latest` et `:sha-<commit>` avec le `GITHUB_TOKEN`.
    Aucun secret n'est écrit dans le dépôt.
 
 **Jenkins** (`Jenkinsfile`) suit les mêmes étapes et se déclenche par webhook GitHub
@@ -119,7 +119,7 @@ Jenkins sous l'identifiant `ghcr-credentials` et n'apparaît jamais dans les fic
 kubectl apply -f k8s/
 kubectl rollout status deployment/olives-api
 # Mise à jour sans coupure (RollingUpdate, maxUnavailable: 0, readinessProbe /health)
-kubectl set image deployment/olives-api api=ghcr.io/<compte>/rendement-olives-api:sha-<commit>
+kubectl set image deployment/olives-api api=ghcr.io/chedlilayouni/rendement-olives-api:sha-<commit>
 kubectl rollout undo deployment/olives-api   # retour arrière
 ```
 
@@ -130,9 +130,9 @@ kubectl rollout undo deployment/olives-api   # retour arrière
   `projet-cicd`, `projet-k8s`, fusionnées dans `develop`
 - messages de commit au format « Projet : … »
 
-## Répartition du travail
+## Auteur
 
-| Membre | Parties |
-|---|---|
-| Membre 1 | à compléter |
-| Membre 2 | à compléter |
+Projet réalisé individuellement par [@chedlilayouni](https://github.com/chedlilayouni),
+sur toutes les parties : données et modèle, MLflow, registry et API, Docker, CI/CD et Kubernetes.
+
+Image publiée : `ghcr.io/chedlilayouni/rendement-olives-api`

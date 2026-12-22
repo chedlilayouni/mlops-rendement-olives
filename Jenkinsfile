@@ -15,7 +15,7 @@ pipeline {
     }
 
     environment {
-        GHCR_OWNER = 'votre-compte-github'   // à adapter (en minuscules)
+        GHCR_OWNER = 'chedlilayouni'
         IMAGE      = "ghcr.io/${GHCR_OWNER}/rendement-olives-api"
         TAG        = "sha-${env.GIT_COMMIT ? env.GIT_COMMIT.take(7) : 'local'}"
     }
