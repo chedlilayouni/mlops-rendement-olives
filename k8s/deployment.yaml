@@ -23,8 +23,7 @@ spec:
     spec:
       containers:
         - name: api
-          # À adapter : ghcr.io/<compte-github>/rendement-olives-api:<tag>
-          image: ghcr.io/votre-compte-github/rendement-olives-api:latest
+          image: ghcr.io/chedlilayouni/rendement-olives-api:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8000
